@@ -4,42 +4,31 @@ import { BookOpen, Check, Pencil, Repeat, Trash2 } from 'lucide-react';
 import { STATUS_BADGE_STYLES, TASK_STATUS_OPTIONS } from '../constants/taskOptions';
 import { useTheme } from '../context/ThemeContext';
 
-export default function TaskCard({ task, onToggleDone, onStatusChange, onDelete }) {
+export default function TaskCard({ task, counts, onToggleDone, onStatusChange, onDelete }) {
   const { isDark } = useTheme();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const isDone = task.status === 'done';
   const swatchColor = task.color || '#FFEE93';
 
-  const handleToggle = async () => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      await onToggleDone(task);
-    } finally {
-      setBusy(false);
-    }
+  const handleToggle = () => {
+    onToggleDone(task);
   };
 
-  const handleStatusSelect = async (e) => {
+  const handleStatusSelect = (e) => {
     const nextStatus = e.target.value;
-    if (busy || nextStatus === task.status) return;
-    setBusy(true);
-    try {
-      await onStatusChange(task, nextStatus);
-    } finally {
-      setBusy(false);
-    }
+    if (nextStatus === task.status) return;
+    onStatusChange(task, nextStatus);
   };
 
   const handleConfirmDelete = async () => {
-    if (busy) return;
-    setBusy(true);
+    if (deleting) return;
+    setDeleting(true);
     try {
       await onDelete(task._id);
     } finally {
-      setBusy(false);
+      setDeleting(false);
       setConfirmingDelete(false);
     }
   };
@@ -61,7 +50,7 @@ export default function TaskCard({ task, onToggleDone, onStatusChange, onDelete 
         <button
           type="button"
           onClick={handleToggle}
-          disabled={busy}
+          disabled={deleting}
           aria-label={isDone ? `Mark "${task.title}" as to do` : `Mark "${task.title}" as done`}
           className={`mt-0.5 w-6 h-6 rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
             isDone
@@ -113,7 +102,7 @@ export default function TaskCard({ task, onToggleDone, onStatusChange, onDelete 
           <select
             value={task.status}
             onChange={handleStatusSelect}
-            disabled={busy}
+            disabled={deleting}
             aria-label={`Change status for ${task.title}`}
             className={`px-2.5 py-1 rounded-lg text-xs font-medium border border-black/5 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1877F2]/40 cursor-pointer ${
               STATUS_BADGE_STYLES[task.status] || STATUS_BADGE_STYLES.todo
@@ -128,6 +117,7 @@ export default function TaskCard({ task, onToggleDone, onStatusChange, onDelete 
 
           <Link
             to={`/tasks/${task._id}/edit`}
+            state={{ preloadedTask: task, counts }}
             aria-label={`Edit ${task.title}`}
             className="p-1.5 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800 transition-colors"
           >
@@ -139,7 +129,7 @@ export default function TaskCard({ task, onToggleDone, onStatusChange, onDelete 
               <button
                 type="button"
                 onClick={handleConfirmDelete}
-                disabled={busy}
+                disabled={deleting}
                 className="text-xs font-semibold text-red-600 hover:text-red-700 px-1.5 cursor-pointer"
               >
                 Delete
@@ -147,7 +137,7 @@ export default function TaskCard({ task, onToggleDone, onStatusChange, onDelete 
               <button
                 type="button"
                 onClick={() => setConfirmingDelete(false)}
-                disabled={busy}
+                disabled={deleting}
                 className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-300 px-1 cursor-pointer"
               >
                 Cancel

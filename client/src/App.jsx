@@ -33,7 +33,8 @@ function AppRoutes() {
 
       <ToastContainer
         position="top-right"
-        autoClose={3000}
+        autoClose={1800}
+        limit={2}
         hideProgressBar={false}
         newestOnTop
         closeOnClick

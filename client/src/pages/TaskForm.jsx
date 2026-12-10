@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, ChevronRight, SmilePlus } from 'lucide-react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Check, ChevronRight, Loader2, SmilePlus } from 'lucide-react';
 import { toast } from 'react-toastify';
 import AppShell from '../components/AppShell';
 import {
@@ -17,45 +17,63 @@ export default function TaskForm() {
   const { id } = useParams();
   const isEditing = Boolean(id);
   const navigate = useNavigate();
+  const location = useLocation();
+  const preloadedTask = isEditing ? location.state?.preloadedTask : null;
+  const preloadedCounts = location.state?.counts || null;
 
-  const [counts, setCounts] = useState({ total: 0, todo: 0, inProgress: 0, done: 0, tags: {} });
-  const [loading, setLoading] = useState(isEditing);
+  const [counts, setCounts] = useState(
+    () => preloadedCounts || { total: 0, todo: 0, inProgress: 0, done: 0, tags: {} }
+  );
+  const [loading, setLoading] = useState(Boolean(isEditing && !preloadedTask));
   const [submitting, setSubmitting] = useState(false);
 
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [status, setStatus] = useState('todo');
-  const [color, setColor] = useState('#FFEE93');
-  const [tag, setTag] = useState('');
+  const [title, setTitle] = useState(() => preloadedTask?.title || '');
+  const [description, setDescription] = useState(() => preloadedTask?.description || '');
+  const [status, setStatus] = useState(() => preloadedTask?.status || 'todo');
+  const [color, setColor] = useState(() => preloadedTask?.color || '#FFEE93');
+  const [tag, setTag] = useState(() => preloadedTask?.tag || '');
   const [customTagInput, setCustomTagInput] = useState('');
   const [showCustomTag, setShowCustomTag] = useState(false);
 
-  const [repeatEnabled, setRepeatEnabled] = useState(false);
-  const [repeatFrequency, setRepeatFrequency] = useState('weekly');
-  const [repeatDays, setRepeatDays] = useState([]);
+  const [repeatEnabled, setRepeatEnabled] = useState(() =>
+    Boolean(preloadedTask?.repeat?.enabled)
+  );
+  const [repeatFrequency, setRepeatFrequency] = useState(
+    () => preloadedTask?.repeat?.frequency || 'weekly'
+  );
+  const [repeatDays, setRepeatDays] = useState(() =>
+    Array.isArray(preloadedTask?.repeat?.days) ? preloadedTask.repeat.days : []
+  );
 
   useEffect(() => {
     let active = true;
 
     async function loadInitialData() {
+      const needCounts = !preloadedCounts;
+      const needTask = isEditing && !preloadedTask;
+      if (!needCounts && !needTask) {
+        return;
+      }
+
       try {
-        const listRes = await fetchTasks();
-        if (active && listRes.counts) {
+        const [listRes, taskRes] = await Promise.all([
+          needCounts ? fetchTasks() : Promise.resolve(null),
+          needTask ? fetchTaskById(id) : Promise.resolve(null),
+        ]);
+
+        if (active && listRes?.counts) {
           setCounts(listRes.counts);
         }
-        if (isEditing) {
-          const taskRes = await fetchTaskById(id);
-          if (active && taskRes.task) {
-            const t = taskRes.task;
-            setTitle(t.title || '');
-            setDescription(t.description || '');
-            setStatus(t.status || 'todo');
-            setColor(t.color || '#FFEE93');
-            setTag(t.tag || '');
-            setRepeatEnabled(Boolean(t.repeat?.enabled));
-            setRepeatFrequency(t.repeat?.frequency || 'weekly');
-            setRepeatDays(Array.isArray(t.repeat?.days) ? t.repeat.days : []);
-          }
+        if (active && taskRes?.task) {
+          const t = taskRes.task;
+          setTitle(t.title || '');
+          setDescription(t.description || '');
+          setStatus(t.status || 'todo');
+          setColor(t.color || '#FFEE93');
+          setTag(t.tag || '');
+          setRepeatEnabled(Boolean(t.repeat?.enabled));
+          setRepeatFrequency(t.repeat?.frequency || 'weekly');
+          setRepeatDays(Array.isArray(t.repeat?.days) ? t.repeat.days : []);
         }
       } catch (err) {
         toast.error(getErrorMessage(err, 'Failed to load task details.'));
@@ -73,7 +91,7 @@ export default function TaskForm() {
     return () => {
       active = false;
     };
-  }, [id, isEditing, navigate]);
+  }, [id, isEditing, navigate, preloadedCounts, preloadedTask]);
 
   const toggleDay = (day) => {
     setRepeatDays((prev) =>
@@ -415,7 +433,11 @@ export default function TaskForm() {
         aria-label={isEditing ? 'Save task changes' : 'Create task'}
         className="fixed bottom-7 right-7 sm:bottom-10 sm:right-10 w-14 h-14 rounded-full bg-[#F8F9FA] dark:bg-[#1877F2] text-black dark:text-white border border-slate-200/80 dark:border-transparent shadow-[0_8px_24px_rgba(0,0,0,0.14)] hover:bg-[#1877F2] hover:text-white hover:scale-105 disabled:opacity-60 transition-all flex items-center justify-center z-20 cursor-pointer"
       >
-        <Check className="w-6 h-6 stroke-[2.5]" />
+        {submitting ? (
+          <Loader2 className="w-6 h-6 animate-spin" />
+        ) : (
+          <Check className="w-6 h-6 stroke-[2.5]" />
+        )}
       </button>
     </AppShell>
   );

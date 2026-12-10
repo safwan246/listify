@@ -29,26 +29,32 @@ async function getTasks(req, res, next) {
 
     const filter = { user: userId };
 
-    if (typeof status === 'string' && status.trim() !== '' && status !== 'all') {
+    const hasStatusFilter = typeof status === 'string' && status.trim() !== '' && status !== 'all';
+    const hasTagFilter = typeof tag === 'string' && tag.trim() !== '' && tag !== 'all';
+    const hasSearchFilter = typeof search === 'string' && search.trim() !== '';
+
+    if (hasStatusFilter) {
       if (!TASK_STATUSES.includes(status)) {
         return next(new AppError(`Invalid status filter. Allowed: ${TASK_STATUSES.join(', ')}`, 400));
       }
       filter.status = status;
     }
 
-    if (typeof tag === 'string' && tag.trim() !== '' && tag !== 'all') {
+    if (hasTagFilter) {
       filter.tag = tag.trim();
     }
 
-    if (typeof search === 'string' && search.trim() !== '') {
+    if (hasSearchFilter) {
       const pattern = new RegExp(escapeRegex(search.trim()), 'i');
       filter.$or = [{ title: pattern }, { description: pattern }, { tag: pattern }];
     }
 
-    const [tasks, allUserTasks] = await Promise.all([
-      Task.find(filter).sort({ createdAt: -1 }),
-      Task.find({ user: userId }).select('status tag'),
-    ]);
+    const isUnfiltered = !hasStatusFilter && !hasTagFilter && !hasSearchFilter;
+
+    const tasks = await Task.find(filter).sort({ createdAt: -1 }).lean();
+    const allUserTasks = isUnfiltered
+      ? tasks
+      : await Task.find({ user: userId }).select('status tag').lean();
 
     const tagCounts = {};
     let todo = 0;
