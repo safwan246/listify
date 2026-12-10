@@ -106,7 +106,7 @@ export default function Register() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-[231px] h-[60px] rounded-[13px] bg-[#F8F9FA] dark:bg-[#1877F2] text-black dark:text-white text-[22px] font-medium shadow-[0_6px_18px_rgba(0,0,0,0.08)] hover:bg-[#1877F2] hover:text-white disabled:opacity-60 transition-all cursor-pointer"
+            className="w-full sm:w-[231px] h-[54px] sm:h-[60px] rounded-[13px] bg-[#1877F2] sm:bg-[#F8F9FA] text-white sm:text-black dark:bg-[#1877F2] dark:text-white text-lg sm:text-[22px] font-medium shadow-[0_6px_18px_rgba(0,0,0,0.08)] hover:bg-[#1877F2] hover:text-white disabled:opacity-60 transition-all cursor-pointer"
           >
             {submitting ? 'Creating...' : 'Register'}
           </button>

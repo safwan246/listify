@@ -169,17 +169,40 @@ export default function Dashboard() {
   };
 
   const headingTitle = activeTag !== 'all' ? activeTag : 'Today';
+  const totalCount = counts.total || 0;
+  const doneCount = counts.done || 0;
+  const progressPercent = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
   return (
     <AppShell counts={counts} activeTag={activeTag} onSelectTag={setActiveTag}>
-      <div className="mb-6 flex items-baseline justify-between gap-4">
-        <h1 className="text-[30px] sm:text-[32px] font-bold text-[#212529] dark:text-white tracking-tight">
+      <div className="mb-4 flex items-baseline justify-between gap-4">
+        <h1 className="text-[28px] sm:text-[32px] font-bold text-[#212529] dark:text-white tracking-tight">
           {headingTitle}
         </h1>
         <span className="text-xs sm:text-sm text-[#868E96]">
           {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'} shown
         </span>
       </div>
+
+      {/* Momentum Progress Strip */}
+      {totalCount > 0 && (
+        <div className="mb-5 rounded-2xl bg-[#F8F9FA] dark:bg-slate-900 border border-[#EDEAEA] dark:border-slate-800 px-4 py-3">
+          <div className="flex items-center justify-between text-xs font-medium mb-2">
+            <span className="text-[#343A40] dark:text-slate-200">
+              {progressPercent === 100
+                ? 'All tasks completed today — great momentum!'
+                : `${doneCount} of ${totalCount} completed`}
+            </span>
+            <span className="text-[#1877F2] tabular-nums">{progressPercent}%</span>
+          </div>
+          <div className="h-2 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#1877F2] transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+        </div>
+      )}
 
       <FilterBar
         search={search}
@@ -241,12 +264,12 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Floating '+' Action Button (Figma) */}
+      {/* Desktop Floating '+' Action Button (Mobile uses bottom thumb-zone bar) */}
       <Link
         to="/tasks/new"
         state={{ counts }}
         aria-label="Create new task"
-        className="fixed bottom-7 right-7 sm:bottom-10 sm:right-10 w-14 h-14 rounded-full bg-[#F8F9FA] dark:bg-[#1877F2] text-black dark:text-white border border-slate-200/80 dark:border-transparent shadow-[0_8px_24px_rgba(0,0,0,0.14)] hover:bg-[#1877F2] hover:text-white hover:scale-105 transition-all flex items-center justify-center z-20"
+        className="hidden lg:flex fixed bottom-10 right-10 w-14 h-14 rounded-full bg-[#F8F9FA] dark:bg-[#1877F2] text-black dark:text-white border border-slate-200/80 dark:border-transparent shadow-[0_8px_24px_rgba(0,0,0,0.14)] hover:bg-[#1877F2] hover:text-white hover:scale-105 transition-all items-center justify-center z-20"
       >
         <Plus className="w-6 h-6 stroke-[2.2]" />
       </Link>

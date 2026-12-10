@@ -12,6 +12,9 @@ const connectDB = require('../src/config/db');
 const User = require('../src/models/User');
 const Task = require('../src/models/Task');
 
+// Prevent tests from accidentally mutating the database configured in server/.env
+process.env.MONGO_URI = process.env.TEST_MONGO_URI || '';
+
 let server;
 let baseUrl;
 
@@ -88,7 +91,7 @@ describe('Listify API', () => {
     assert.equal(res.data.success, false);
   });
 
-  describe('Database-backed Auth & Task CRUD', { skip: !process.env.MONGO_URI }, () => {
+  describe('Database-backed Auth & Task CRUD', { skip: !process.env.TEST_MONGO_URI }, () => {
     let userAToken;
     let userBToken;
     let createdTaskId;

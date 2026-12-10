@@ -151,6 +151,22 @@ export default function TaskForm() {
     new Set([...DEFAULT_TAGS, ...Object.keys(counts.tags || {}), ...(tag ? [tag] : [])])
   );
 
+  const mobileSaveAction = (
+    <button
+      type="submit"
+      form="task-form"
+      disabled={submitting || loading}
+      aria-label={isEditing ? 'Save task changes' : 'Create task'}
+      className="w-14 h-14 rounded-full bg-[#1877F2] text-white shadow-[0_8px_22px_rgba(24,119,242,0.38)] active:scale-95 disabled:opacity-60 transition-transform flex items-center justify-center border-4 border-white dark:border-slate-950 cursor-pointer"
+    >
+      {submitting ? (
+        <Loader2 className="w-6 h-6 animate-spin" />
+      ) : (
+        <Check className="w-6 h-6 stroke-[2.5]" />
+      )}
+    </button>
+  );
+
   return (
     <AppShell
       counts={counts}
@@ -158,19 +174,20 @@ export default function TaskForm() {
       onSelectTag={(selectedTag) =>
         navigate(selectedTag === 'all' ? '/' : `/?tag=${encodeURIComponent(selectedTag)}`)
       }
+      mobilePrimaryAction={mobileSaveAction}
     >
-      <div className="mb-6 flex items-center justify-between gap-4">
+      <div className="mb-5 sm:mb-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
             to="/"
             aria-label="Back to dashboard"
-            className="p-2 rounded-xl bg-[#F8F9FA] dark:bg-slate-900 hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors"
+            className="w-11 h-11 rounded-xl bg-[#F8F9FA] dark:bg-slate-900 hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-center"
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
-          <h1 className="text-[28px] sm:text-[32px] font-bold text-[#212529] dark:text-white inline-flex items-center gap-2.5">
+          <h1 className="text-[26px] sm:text-[32px] font-bold text-[#212529] dark:text-white inline-flex items-center gap-2.5">
             <span>{isEditing ? 'Edit Task' : 'New Task'}</span>
-            <SmilePlus className="w-7 h-7 text-[#212529] dark:text-slate-200" />
+            <SmilePlus className="w-6 h-6 sm:w-7 sm:h-7 text-[#212529] dark:text-slate-200" />
           </h1>
         </div>
       </div>
@@ -216,13 +233,13 @@ export default function TaskForm() {
             <p className="text-base font-bold text-[#1E1C1C]/80 dark:text-slate-200 mb-3">
               Status
             </p>
-            <div className="inline-flex flex-wrap gap-2 bg-[#F8F9FA] dark:bg-slate-900 p-1.5 rounded-xl border border-[#EDEAEA] dark:border-slate-800">
+            <div className="grid grid-cols-3 sm:inline-flex gap-1.5 sm:gap-2 bg-[#F8F9FA] dark:bg-slate-900 p-1.5 rounded-2xl sm:rounded-xl border border-[#EDEAEA] dark:border-slate-800">
               {TASK_STATUS_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
                   onClick={() => setStatus(opt.value)}
-                  className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                  className={`min-h-[40px] sm:min-h-0 px-3 sm:px-4 py-1.5 rounded-xl sm:rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
                     status === opt.value
                       ? 'bg-[#1877F2] text-white shadow-xs'
                       : 'text-[#494849] dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
@@ -236,10 +253,10 @@ export default function TaskForm() {
 
           {/* Card Color Swatches (Figma) */}
           <div>
-            <p className="text-lg font-bold text-[#1E1C1C]/80 dark:text-slate-200 mb-4">
+            <p className="text-base sm:text-lg font-bold text-[#1E1C1C]/80 dark:text-slate-200 mb-3 sm:mb-4">
               Card Color
             </p>
-            <div className="flex flex-wrap items-center gap-3.5 sm:gap-5">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               {TASK_COLOR_SWATCHES.map((swatch) => {
                 const selected = color.toLowerCase() === swatch.hex.toLowerCase();
                 return (
@@ -250,7 +267,7 @@ export default function TaskForm() {
                     title={swatch.label}
                     aria-label={`Select ${swatch.label} card color`}
                     style={{ backgroundColor: swatch.hex }}
-                    className={`w-10 h-10 rounded-full border-4 transition-transform cursor-pointer ${
+                    className={`w-11 h-11 sm:w-10 sm:h-10 rounded-full border-4 transition-transform cursor-pointer ${
                       selected
                         ? 'border-[#1877F2] scale-110 shadow-md'
                         : 'border-[#EDEAEA] dark:border-slate-700 hover:scale-105'
@@ -318,7 +335,7 @@ export default function TaskForm() {
                 </div>
 
                 {/* Weekday Circles */}
-                <div className="mt-4 py-3 border-y border-[#EDEAEA] dark:border-slate-800 flex items-center justify-between gap-1.5 flex-wrap">
+                <div className="mt-4 py-3 border-y border-[#EDEAEA] dark:border-slate-800 grid grid-cols-7 sm:flex items-center sm:justify-between gap-1.5">
                   {WEEKDAYS.map((day) => {
                     const selected = repeatDays.includes(day);
                     return (
@@ -326,7 +343,7 @@ export default function TaskForm() {
                         key={day}
                         type="button"
                         onClick={() => toggleDay(day)}
-                        className={`w-9 h-9 rounded-full text-xs flex items-center justify-center border transition-colors cursor-pointer ${
+                        className={`h-10 sm:w-9 sm:h-9 rounded-full text-[11px] sm:text-xs flex items-center justify-center border transition-colors cursor-pointer ${
                           selected
                             ? 'bg-[#1877F2] text-white border-[#1877F2] font-medium'
                             : 'bg-[#F8F9FA] dark:bg-slate-800 text-[#494849] dark:text-slate-300 border-[#EDEAEA] dark:border-slate-700 hover:border-[#1877F2]/50'
@@ -425,13 +442,13 @@ export default function TaskForm() {
         </form>
       )}
 
-      {/* Floating Check Save Button (Figma) */}
+      {/* Desktop Floating Check Save Button (Mobile uses bottom thumb-zone bar) */}
       <button
         type="submit"
         form="task-form"
         disabled={submitting || loading}
         aria-label={isEditing ? 'Save task changes' : 'Create task'}
-        className="fixed bottom-7 right-7 sm:bottom-10 sm:right-10 w-14 h-14 rounded-full bg-[#F8F9FA] dark:bg-[#1877F2] text-black dark:text-white border border-slate-200/80 dark:border-transparent shadow-[0_8px_24px_rgba(0,0,0,0.14)] hover:bg-[#1877F2] hover:text-white hover:scale-105 disabled:opacity-60 transition-all flex items-center justify-center z-20 cursor-pointer"
+        className="hidden lg:flex fixed bottom-10 right-10 w-14 h-14 rounded-full bg-[#F8F9FA] dark:bg-[#1877F2] text-black dark:text-white border border-slate-200/80 dark:border-transparent shadow-[0_8px_24px_rgba(0,0,0,0.14)] hover:bg-[#1877F2] hover:text-white hover:scale-105 disabled:opacity-60 transition-all items-center justify-center z-20 cursor-pointer"
       >
         {submitting ? (
           <Loader2 className="w-6 h-6 animate-spin" />

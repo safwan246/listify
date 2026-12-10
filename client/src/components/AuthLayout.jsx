@@ -14,30 +14,30 @@ export default function AuthLayout({ title, subtitle, children, alternateLink })
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950 relative overflow-hidden">
       {/* Top Navbar */}
-      <header className="relative z-20 h-[70px] border-b border-[#CED3D7] dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-sm">
-        <div className="max-w-[1440px] mx-auto h-full px-5 sm:px-10 lg:px-16 flex items-center justify-between">
+      <header className="relative z-20 h-16 sm:h-[70px] border-b border-[#CED3D7] dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-sm">
+        <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-10 lg:px-16 flex items-center justify-between">
           <BrandLogo to="/login" />
-          <nav className="flex items-center gap-6 sm:gap-12 text-sm text-black dark:text-slate-200">
+          <nav className="flex items-center gap-4 sm:gap-10 text-sm text-black dark:text-slate-200">
             <button
               type="button"
               onClick={() =>
                 toast.info('Listify — A clean, fast MERN task manager designed for focus.')
               }
-              className="hover:text-[#1877F2] transition-colors cursor-pointer"
+              className="hidden sm:inline-block hover:text-[#1877F2] transition-colors cursor-pointer"
             >
               About us
             </button>
             <button
               type="button"
               onClick={() => toast.info('Need help? Reach us at support@listify.app')}
-              className="hover:text-[#1877F2] transition-colors cursor-pointer"
+              className="hidden sm:inline-block hover:text-[#1877F2] transition-colors cursor-pointer"
             >
               Contacts
             </button>
             {alternateLink && (
               <Link
                 to={alternateLink.to}
-                className="hidden sm:inline-flex items-center px-4 py-1.5 rounded-lg bg-[#1877F2]/10 text-[#1877F2] font-medium hover:bg-[#1877F2]/20 transition-colors"
+                className="inline-flex items-center min-h-[40px] px-4 py-1.5 rounded-xl bg-[#1877F2]/10 text-[#1877F2] font-medium hover:bg-[#1877F2]/20 transition-colors"
               >
                 {alternateLink.label}
               </Link>
