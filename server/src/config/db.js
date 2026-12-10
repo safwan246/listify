@@ -8,11 +8,17 @@ if (!cached) {
 
 /**
  * Establishes and caches a MongoDB connection via Mongoose.
- * Reuses active connections across Vercel serverless invocations.
+ * Reuses active connections across Vercel serverless invocations and reconnects if stale.
  */
 async function connectDB() {
-  if (cached.conn) {
+  if (cached.conn && mongoose.connection.readyState === 1) {
     return cached.conn;
+  }
+
+  // Clear stale cached connection if the underlying socket disconnected
+  if (cached.conn && mongoose.connection.readyState !== 1 && mongoose.connection.readyState !== 2) {
+    cached.conn = null;
+    cached.promise = null;
   }
 
   const mongoUri = process.env.MONGO_URI;
@@ -24,6 +30,7 @@ async function connectDB() {
     cached.promise = mongoose
       .connect(mongoUri, {
         bufferCommands: false,
+        serverSelectionTimeoutMS: 5000,
       })
       .then((mongooseInstance) => mongooseInstance);
   }
@@ -32,6 +39,7 @@ async function connectDB() {
     cached.conn = await cached.promise;
   } catch (error) {
     cached.promise = null;
+    cached.conn = null;
     throw error;
   }
 

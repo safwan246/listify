@@ -23,22 +23,46 @@ export function AuthProvider({ children }) {
     });
   }, [clearSession]);
 
+  // Restore session on initial mount only when a stored token exists without user data
   useEffect(() => {
     let active = true;
 
-    async function loadUser() {
-      if (!token) {
-        setLoading(false);
+    async function restoreSession() {
+      const storedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
+      if (!storedToken) {
+        if (active) setLoading(false);
         return;
       }
+
       try {
         const res = await fetchCurrentUser();
         if (active) {
           setUser(res.user);
         }
-      } catch {
-        if (active) {
-          clearSession();
+      } catch (err) {
+        const status = err?.response?.status;
+        if (status === 401) {
+          if (active) clearSession();
+        } else {
+          // Retry once on transient serverless cold-start or network error
+          try {
+            await new Promise((resolve) => setTimeout(resolve, 600));
+            const retryRes = await fetchCurrentUser();
+            if (active) {
+              setUser(retryRes.user);
+            }
+          } catch (retryErr) {
+            if (active) {
+              if (retryErr?.response?.status === 401) {
+                clearSession();
+              } else {
+                setUser(null);
+                toast.error('Could not reach server. Please refresh to try again.', {
+                  toastId: 'session-restore-network-error',
+                });
+              }
+            }
+          }
         }
       } finally {
         if (active) {
@@ -47,11 +71,11 @@ export function AuthProvider({ children }) {
       }
     }
 
-    loadUser();
+    restoreSession();
     return () => {
       active = false;
     };
-  }, [token, clearSession]);
+  }, [clearSession]);
 
   const login = useCallback(async (credentials) => {
     const res = await loginUser(credentials);
