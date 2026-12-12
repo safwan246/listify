@@ -1,16 +1,25 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Check, Pencil, Repeat, Trash2 } from 'lucide-react';
+import { BookOpen, CalendarDays, Check, Pencil, Repeat, Trash2 } from 'lucide-react';
 import { STATUS_BADGE_STYLES, TASK_STATUS_OPTIONS } from '../constants/taskOptions';
 import { useTheme } from '../context/ThemeContext';
+import { formatShortDate } from '../utils/dateUtils';
 
-export default function TaskCard({ task, counts, onToggleDone, onStatusChange, onDelete }) {
+export default function TaskCard({
+  task,
+  counts,
+  selectedDate = '',
+  onToggleDone,
+  onStatusChange,
+  onDelete,
+}) {
   const { isDark } = useTheme();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const isDone = task.status === 'done';
   const swatchColor = task.color || '#FFEE93';
+  const displayDate = formatShortDate(task.dueDate);
 
   const handleToggle = () => {
     onToggleDone(task);
@@ -88,8 +97,14 @@ export default function TaskCard({ task, counts, onToggleDone, onStatusChange, o
               </p>
             )}
 
-            {(task.tag || task.repeat?.enabled) && (
+            {(displayDate || task.tag || task.repeat?.enabled) && (
               <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                {displayDate && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-black/5 dark:border-slate-700">
+                    <CalendarDays className="w-3 h-3 text-[#1877F2]" />
+                    <span>{displayDate}</span>
+                  </span>
+                )}
                 {task.tag && (
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-black/5 dark:border-slate-700">
                     {task.tag}
@@ -109,7 +124,7 @@ export default function TaskCard({ task, counts, onToggleDone, onStatusChange, o
           </div>
         </div>
 
-        {/* Status & Actions (clean thumb-friendly bottom bar on mobile, inline on sm+) */}
+        {/* Status & Actions */}
         <div className="flex items-center justify-between sm:justify-end gap-2 pt-2.5 mt-0.5 border-t border-black/5 dark:border-slate-800 sm:border-0 sm:pt-0 sm:mt-0 shrink-0">
           <select
             value={task.status}
@@ -134,7 +149,7 @@ export default function TaskCard({ task, counts, onToggleDone, onStatusChange, o
           <div className="flex items-center gap-1">
             <Link
               to={`/tasks/${task._id}/edit`}
-              state={{ preloadedTask: task, counts }}
+              state={{ preloadedTask: task, counts, returnDate: selectedDate }}
               aria-label={`Edit ${task.title}`}
               className="w-10 h-10 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg flex items-center justify-center text-slate-700 dark:text-slate-300 hover:bg-white/75 dark:hover:bg-slate-800 transition-colors"
             >

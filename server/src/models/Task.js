@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const TASK_STATUSES = ['todo', 'in-progress', 'done'];
 const REPEAT_FREQUENCIES = ['daily', 'weekly', 'monthly'];
 const VALID_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DATE_STRING_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 const repeatSchema = new mongoose.Schema(
   {
@@ -52,6 +53,11 @@ const taskSchema = new mongoose.Schema(
       },
       default: 'todo',
     },
+    dueDate: {
+      type: String,
+      default: () => new Date().toISOString().slice(0, 10),
+      match: [DATE_STRING_REGEX, 'Due date must be in YYYY-MM-DD format'],
+    },
     color: {
       type: String,
       default: '#FFEE93',
@@ -74,6 +80,7 @@ const taskSchema = new mongoose.Schema(
 );
 
 taskSchema.index({ user: 1, status: 1, createdAt: -1 });
+taskSchema.index({ user: 1, dueDate: 1, createdAt: -1 });
 
 taskSchema.set('toJSON', {
   transform: (_doc, ret) => {
@@ -88,3 +95,4 @@ module.exports = Task;
 module.exports.TASK_STATUSES = TASK_STATUSES;
 module.exports.REPEAT_FREQUENCIES = REPEAT_FREQUENCIES;
 module.exports.VALID_DAYS = VALID_DAYS;
+module.exports.DATE_STRING_REGEX = DATE_STRING_REGEX;

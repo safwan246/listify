@@ -109,6 +109,7 @@ listify/
 - `title`: `String`, required, trimmed, max 120 chars
 - `description`: `String`, default `""`, trimmed, max 1000 chars
 - `status`: `String`, enum `['todo', 'in-progress', 'done']`, default `'todo'`
+- `dueDate`: `String` (`YYYY-MM-DD`, indexed), defaults to current local date
 - `color`: `String`, default `'#FEF08A'` (hex swatch from Figma palette)
 - `tag`: `String`, default `''`, trimmed
 - `repeat`: `{ enabled: Boolean, frequency: 'daily' | 'weekly' | 'monthly', days: [String] }`
@@ -124,7 +125,7 @@ listify/
 | `POST` | `/api/auth/register` | Public | Register user, return `{ user, token }` |
 | `POST` | `/api/auth/login` | Public | Authenticate user, return `{ user, token }` |
 | `GET` | `/api/auth/me` | JWT | Get current authenticated user |
-| `GET` | `/api/tasks` | JWT | List user's tasks (`?search=`, `?status=`, `?tag=`) |
+| `GET` | `/api/tasks` | JWT | List user's tasks (`?search=`, `?status=`, `?tag=`, `?date=YYYY-MM-DD`) |
 | `POST` | `/api/tasks` | JWT | Create a new task |
 | `GET` | `/api/tasks/:id` | JWT | Get single task (owner only) |
 | `PATCH` | `/api/tasks/:id` | JWT | Update task fields/status (owner only) |

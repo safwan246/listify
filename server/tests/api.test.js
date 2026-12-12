@@ -140,7 +140,7 @@ describe('Listify API', () => {
     });
 
     it('performs full Task CRUD, search, status/tag filtering, and ownership enforcement', async () => {
-      // Create tasks
+      // Create tasks across different dates (including a past activity date)
       const create1 = await request('/api/tasks', {
         method: 'POST',
         token: userAToken,
@@ -148,12 +148,14 @@ describe('Listify API', () => {
           title: 'Read Clean Code',
           description: 'Finish chapter 4',
           status: 'todo',
+          dueDate: '2026-12-10',
           color: '#FFEE93',
           tag: 'Study',
           repeat: { enabled: true, frequency: 'weekly', days: ['Mon', 'Wed'] },
         },
       });
       assert.equal(create1.status, 201);
+      assert.equal(create1.data.task.dueDate, '2026-12-10');
       createdTaskId = create1.data.task._id;
 
       const create2 = await request('/api/tasks', {
@@ -163,11 +165,23 @@ describe('Listify API', () => {
           title: 'Morning Run',
           description: '5km around the park',
           status: 'done',
+          dueDate: '2026-12-12',
           color: '#D7ECFE',
           tag: 'Daily Routine',
         },
       });
       assert.equal(create2.status, 201);
+
+      // Reject invalid calendar date on create & filter
+      const badDateCreate = await request('/api/tasks', {
+        method: 'POST',
+        token: userAToken,
+        body: { title: 'Invalid Date', dueDate: '2026-02-31' },
+      });
+      assert.equal(badDateCreate.status, 400);
+
+      const badDateFilter = await request('/api/tasks?date=2026-13-01', { token: userAToken });
+      assert.equal(badDateFilter.status, 400);
 
       // Search & status filtering
       const searchRes = await request('/api/tasks?search=Clean', { token: userAToken });
@@ -176,6 +190,20 @@ describe('Listify API', () => {
       assert.equal(searchRes.data.counts.total, 2);
       assert.equal(searchRes.data.counts.todo, 1);
       assert.equal(searchRes.data.counts.done, 1);
+      assert.equal(searchRes.data.counts.activeDates['2026-12-10'].total, 1);
+      assert.equal(searchRes.data.counts.activeDates['2026-12-12'].done, 1);
+
+      // Date filtering (previous activity & combined date + search)
+      const dateRes = await request('/api/tasks?date=2026-12-10', { token: userAToken });
+      assert.equal(dateRes.status, 200);
+      assert.equal(dateRes.data.tasks.length, 1);
+      assert.equal(dateRes.data.tasks[0].title, 'Read Clean Code');
+
+      const combinedDateSearch = await request('/api/tasks?date=2026-12-10&search=Clean', {
+        token: userAToken,
+      });
+      assert.equal(combinedDateSearch.status, 200);
+      assert.equal(combinedDateSearch.data.tasks.length, 1);
 
       const statusRes = await request('/api/tasks?status=done', { token: userAToken });
       assert.equal(statusRes.status, 200);
@@ -186,15 +214,16 @@ describe('Listify API', () => {
       assert.equal(tagRes.status, 200);
       assert.equal(tagRes.data.tasks.length, 1);
 
-      // Update task
+      // Update task including dueDate
       const patchRes = await request(`/api/tasks/${createdTaskId}`, {
         method: 'PATCH',
         token: userAToken,
-        body: { status: 'in-progress', title: 'Read Clean Code Ch 5' },
+        body: { status: 'in-progress', title: 'Read Clean Code Ch 5', dueDate: '2026-12-11' },
       });
       assert.equal(patchRes.status, 200);
       assert.equal(patchRes.data.task.status, 'in-progress');
       assert.equal(patchRes.data.task.title, 'Read Clean Code Ch 5');
+      assert.equal(patchRes.data.task.dueDate, '2026-12-11');
 
       // Invalid ObjectId
       const invalidId = await request('/api/tasks/not-a-valid-id', { token: userAToken });

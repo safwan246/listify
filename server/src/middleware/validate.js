@@ -1,9 +1,27 @@
 const mongoose = require('mongoose');
 const AppError = require('../utils/AppError');
-const { TASK_STATUSES, REPEAT_FREQUENCIES, VALID_DAYS } = require('../models/Task');
+const {
+  TASK_STATUSES,
+  REPEAT_FREQUENCIES,
+  VALID_DAYS,
+  DATE_STRING_REGEX,
+} = require('../models/Task');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
+
+function isValidCalendarDate(dateStr) {
+  if (typeof dateStr !== 'string' || !DATE_STRING_REGEX.test(dateStr)) {
+    return false;
+  }
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
+}
 
 function validateRegister(req, _res, next) {
   const { name, email, password } = req.body || {};
@@ -60,7 +78,7 @@ function validateRepeatPayload(repeat) {
 }
 
 function validateTaskFields(body, isUpdate = false) {
-  const { title, description, status, color, tag, repeat } = body || {};
+  const { title, description, status, dueDate, color, tag, repeat } = body || {};
 
   if (!isUpdate || title !== undefined) {
     if (typeof title !== 'string' || title.trim().length === 0) {
@@ -79,6 +97,10 @@ function validateTaskFields(body, isUpdate = false) {
 
   if (status !== undefined && !TASK_STATUSES.includes(status)) {
     return `Status must be one of: ${TASK_STATUSES.join(', ')}.`;
+  }
+
+  if (dueDate !== undefined && !isValidCalendarDate(dueDate)) {
+    return 'Due date must be a valid calendar date in YYYY-MM-DD format.';
   }
 
   if (color !== undefined && (typeof color !== 'string' || !HEX_COLOR_REGEX.test(color))) {
@@ -104,7 +126,7 @@ function validateCreateTask(req, _res, next) {
 }
 
 function validateUpdateTask(req, _res, next) {
-  const allowedKeys = ['title', 'description', 'status', 'color', 'tag', 'repeat'];
+  const allowedKeys = ['title', 'description', 'status', 'dueDate', 'color', 'tag', 'repeat'];
   const providedKeys = Object.keys(req.body || {}).filter((k) => allowedKeys.includes(k));
   if (providedKeys.length === 0) {
     return next(new AppError('Provide at least one valid task field to update.', 400));
@@ -116,6 +138,7 @@ function validateUpdateTask(req, _res, next) {
 }
 
 module.exports = {
+  isValidCalendarDate,
   validateRegister,
   validateLogin,
   validateObjectId,

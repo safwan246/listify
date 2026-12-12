@@ -7,10 +7,17 @@ export default function AppShell({
   counts,
   activeTag,
   onSelectTag,
+  selectedDate,
+  onSelectDate,
   mobilePrimaryAction,
   children,
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const handleClearFilters = () => {
+    onSelectDate?.('');
+    onSelectTag?.('all');
+  };
 
   return (
     <div className="min-h-screen flex bg-white dark:bg-slate-950 text-[#212529] dark:text-slate-100">
@@ -20,6 +27,8 @@ export default function AppShell({
         counts={counts}
         activeTag={activeTag}
         onSelectTag={onSelectTag}
+        selectedDate={selectedDate}
+        onSelectDate={onSelectDate}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
@@ -32,7 +41,8 @@ export default function AppShell({
       <MobileBottomNav
         counts={counts}
         activeTag={activeTag}
-        onSelectTag={onSelectTag}
+        selectedDate={selectedDate}
+        onClearFilters={handleClearFilters}
         onOpenSidebar={() => setSidebarOpen(true)}
         primaryAction={mobilePrimaryAction}
       />

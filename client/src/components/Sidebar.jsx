@@ -2,24 +2,41 @@ import { X } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import MiniCalendar from './MiniCalendar';
 import { DEFAULT_TAGS } from '../constants/taskOptions';
+import { getLocalDateString } from '../utils/dateUtils';
 
 export default function Sidebar({
   open,
   onClose,
-  counts = { total: 0, tags: {} },
+  counts = { total: 0, today: 0, tags: {}, activeDates: {} },
   activeTag = 'all',
   onSelectTag,
+  selectedDate = '',
+  onSelectDate,
 }) {
+  const todayStr = getLocalDateString();
   const dynamicTags = Object.keys(counts.tags || {});
   const allTags = Array.from(new Set([...DEFAULT_TAGS, ...dynamicTags]));
 
   const handleTagClick = (tag) => {
-    if (onSelectTag) {
-      onSelectTag(tag);
-    }
-    if (onClose) {
-      onClose();
-    }
+    onSelectTag?.(tag);
+    onClose?.();
+  };
+
+  const handleDateSelect = (dateStr) => {
+    onSelectDate?.(dateStr);
+    onClose?.();
+  };
+
+  const handleAllTasksClick = () => {
+    onSelectDate?.('');
+    onSelectTag?.('all');
+    onClose?.();
+  };
+
+  const handleTodayClick = () => {
+    onSelectTag?.('all');
+    onSelectDate?.(selectedDate === todayStr ? '' : todayStr);
+    onClose?.();
   };
 
   const sidebarContent = (
@@ -36,7 +53,11 @@ export default function Sidebar({
         </button>
       </div>
 
-      <MiniCalendar />
+      <MiniCalendar
+        selectedDate={selectedDate}
+        onSelectDate={handleDateSelect}
+        activeDates={counts.activeDates}
+      />
 
       <hr className="my-5 border-[#EDEAEA] dark:border-slate-800" />
 
@@ -45,18 +66,33 @@ export default function Sidebar({
         <h2 className="text-sm font-bold text-[#343A40] dark:text-slate-300 px-3 mb-2">
           Tasks
         </h2>
-        <button
-          type="button"
-          onClick={() => handleTagClick('all')}
-          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm transition-colors cursor-pointer ${
-            activeTag === 'all'
-              ? 'bg-[#F8F9FA] dark:bg-slate-800 font-medium text-black dark:text-white'
-              : 'text-[#343A40] dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900'
-          }`}
-        >
-          <span>Today</span>
-          <span className="text-xs font-medium text-[#868E96]">{counts.total ?? 0}</span>
-        </button>
+        <div className="space-y-1">
+          <button
+            type="button"
+            onClick={handleAllTasksClick}
+            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm transition-colors cursor-pointer ${
+              !selectedDate && activeTag === 'all'
+                ? 'bg-[#F8F9FA] dark:bg-slate-800 font-medium text-black dark:text-white'
+                : 'text-[#343A40] dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900'
+            }`}
+          >
+            <span>All Tasks</span>
+            <span className="text-xs font-medium text-[#868E96]">{counts.total ?? 0}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleTodayClick}
+            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm transition-colors cursor-pointer ${
+              selectedDate === todayStr && activeTag === 'all'
+                ? 'bg-[#1877F2]/10 text-[#1877F2] font-medium'
+                : 'text-[#343A40] dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900'
+            }`}
+          >
+            <span>Today</span>
+            <span className="text-xs font-medium text-[#868E96]">{counts.today ?? 0}</span>
+          </button>
+        </div>
       </div>
 
       {/* Lists / Tags Section */}

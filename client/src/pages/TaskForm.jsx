@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, ChevronRight, Loader2, SmilePlus } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Check, ChevronRight, Loader2, SmilePlus } from 'lucide-react';
 import { toast } from 'react-toastify';
 import AppShell from '../components/AppShell';
 import {
@@ -11,7 +11,7 @@ import {
   WEEKDAYS,
 } from '../constants/taskOptions';
 import { createTask, fetchTaskById, fetchTasks, updateTask } from '../api/taskApi';
-import { getErrorMessage } from '../api/axios';
+import { getLocalDateString } from '../utils/dateUtils';
 
 export default function TaskForm() {
   const { id } = useParams();
@@ -20,9 +20,11 @@ export default function TaskForm() {
   const location = useLocation();
   const preloadedTask = isEditing ? location.state?.preloadedTask : null;
   const preloadedCounts = location.state?.counts || null;
+  const defaultDate = location.state?.defaultDate || getLocalDateString();
+  const returnDate = location.state?.returnDate || '';
 
   const [counts, setCounts] = useState(
-    () => preloadedCounts || { total: 0, todo: 0, inProgress: 0, done: 0, tags: {} }
+    () => preloadedCounts || { total: 0, today: 0, todo: 0, inProgress: 0, done: 0, tags: {}, activeDates: {} }
   );
   const [loading, setLoading] = useState(Boolean(isEditing && !preloadedTask));
   const [submitting, setSubmitting] = useState(false);
@@ -30,6 +32,7 @@ export default function TaskForm() {
   const [title, setTitle] = useState(() => preloadedTask?.title || '');
   const [description, setDescription] = useState(() => preloadedTask?.description || '');
   const [status, setStatus] = useState(() => preloadedTask?.status || 'todo');
+  const [dueDate, setDueDate] = useState(() => preloadedTask?.dueDate || defaultDate);
   const [color, setColor] = useState(() => preloadedTask?.color || '#FFEE93');
   const [tag, setTag] = useState(() => preloadedTask?.tag || '');
   const [customTagInput, setCustomTagInput] = useState('');
@@ -69,6 +72,7 @@ export default function TaskForm() {
           setTitle(t.title || '');
           setDescription(t.description || '');
           setStatus(t.status || 'todo');
+          setDueDate(t.dueDate || defaultDate);
           setColor(t.color || '#FFEE93');
           setTag(t.tag || '');
           setRepeatEnabled(Boolean(t.repeat?.enabled));
@@ -121,6 +125,7 @@ export default function TaskForm() {
       title: title.trim(),
       description: description.trim(),
       status,
+      dueDate: dueDate || getLocalDateString(),
       color,
       tag: tag.trim(),
       repeat: {
@@ -139,7 +144,10 @@ export default function TaskForm() {
         await createTask(payload);
         toast.success('Task created successfully!');
       }
-      navigate('/', { replace: true });
+      navigate(
+        returnDate ? `/?date=${encodeURIComponent(payload.dueDate)}` : '/',
+        { replace: true }
+      );
     } catch (err) {
       toast.error(getErrorMessage(err, 'Could not save task.'));
     } finally {
@@ -171,8 +179,12 @@ export default function TaskForm() {
     <AppShell
       counts={counts}
       activeTag="all"
+      selectedDate={returnDate}
       onSelectTag={(selectedTag) =>
         navigate(selectedTag === 'all' ? '/' : `/?tag=${encodeURIComponent(selectedTag)}`)
+      }
+      onSelectDate={(selectedDate) =>
+        navigate(selectedDate ? `/?date=${encodeURIComponent(selectedDate)}` : '/')
       }
       mobilePrimaryAction={mobileSaveAction}
     >
@@ -228,26 +240,54 @@ export default function TaskForm() {
             </div>
           </div>
 
-          {/* Status Selector */}
-          <div>
-            <p className="text-base font-bold text-[#1E1C1C]/80 dark:text-slate-200 mb-3">
-              Status
-            </p>
-            <div className="grid grid-cols-3 sm:inline-flex gap-1.5 sm:gap-2 bg-[#F8F9FA] dark:bg-slate-900 p-1.5 rounded-2xl sm:rounded-xl border border-[#EDEAEA] dark:border-slate-800">
-              {TASK_STATUS_OPTIONS.map((opt) => (
+          {/* Status & Task Date Row */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <p className="text-base font-bold text-[#1E1C1C]/80 dark:text-slate-200 mb-3">
+                Status
+              </p>
+              <div className="grid grid-cols-3 sm:inline-flex gap-1.5 sm:gap-2 bg-[#F8F9FA] dark:bg-slate-900 p-1.5 rounded-2xl sm:rounded-xl border border-[#EDEAEA] dark:border-slate-800">
+                {TASK_STATUS_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setStatus(opt.value)}
+                    className={`min-h-[40px] sm:min-h-0 px-3 sm:px-4 py-1.5 rounded-xl sm:rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                      status === opt.value
+                        ? 'bg-[#1877F2] text-white shadow-xs'
+                        : 'text-[#494849] dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-base font-bold text-[#1E1C1C]/80 dark:text-slate-200 mb-3">
+                Task Date
+              </p>
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1 sm:max-w-[230px]">
+                  <CalendarDays className="w-4 h-4 text-[#1877F2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    aria-label="Task date"
+                    required
+                    className="w-full h-11 pl-10 pr-3 rounded-xl bg-[#F8F9FA] dark:bg-slate-900 border border-[#EDEAEA] dark:border-slate-800 text-sm text-[#212529] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1877F2]/40 focus:border-[#1877F2]"
+                  />
+                </div>
                 <button
-                  key={opt.value}
                   type="button"
-                  onClick={() => setStatus(opt.value)}
-                  className={`min-h-[40px] sm:min-h-0 px-3 sm:px-4 py-1.5 rounded-xl sm:rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-                    status === opt.value
-                      ? 'bg-[#1877F2] text-white shadow-xs'
-                      : 'text-[#494849] dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
-                  }`}
+                  onClick={() => setDueDate(getLocalDateString())}
+                  className="h-11 px-3.5 rounded-xl bg-[#F8F9FA] dark:bg-slate-900 border border-[#EDEAEA] dark:border-slate-800 text-xs font-medium text-[#1877F2] hover:bg-[#1877F2]/10 transition-colors cursor-pointer"
                 >
-                  {opt.label}
+                  Today
                 </button>
-              ))}
+              </div>
             </div>
           </div>
 
